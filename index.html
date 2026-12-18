@@ -89,10 +89,11 @@ textarea{width:100%;min-height:9.5em;margin-top:12px;border:0;outline:0;resize:v
 .pgf p{background:#fffdf8;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;line-height:1.35;max-height:100%;overflow:auto}
 .pn{position:absolute;bottom:7px;left:0;right:0;font-size:12px;color:var(--soft);text-align:center}
 .stage.book .inside{opacity:0!important}
-#bookbar{display:none;margin-top:14px;text-align:center}
+#bookbar{display:none;margin-top:12px;text-align:center}
+.stage.book~.hint,.stage.book~#read1{display:none}
 #bookbar.on{display:block}
 #bcount{font-size:14px;color:var(--soft)}
-#bclose{display:block;margin:4px auto 0}
+#bclose{display:inline-block;margin:6px auto 0;padding:10px 20px;border:1px solid var(--blue);border-radius:2px;text-decoration:none}
 #bsample{font-size:13px;color:#a33;margin-top:4px}
 footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
@@ -117,6 +118,11 @@ footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-al
     <div class="face back"><img alt="" src="back.png?v=2"></div>
   </div>
 </div>
+<div id="bookbar" aria-live="polite">
+  <p id="bcount"></p>
+  <button class="link" id="bclose"></button>
+  <p id="bsample" hidden></p>
+</div>
 <p class="hint" id="hint"><span class="k" id="hinttxt"></span></p>
 <button class="link" id="read1"></button>
 
@@ -134,11 +140,7 @@ footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-al
   <p id="demo" hidden></p>
 </div>
 
-<div id="bookbar" aria-live="polite">
-  <p id="bcount"></p>
-  <button class="link" id="bclose"></button>
-  <p id="bsample" hidden></p>
-</div>
+
 
 <footer id="foot"></footer>
 <iframe name="hiddenpost" id="hiddenpost" title="" style="display:none"></iframe>
@@ -253,7 +255,8 @@ function closeBook(){stage.classList.remove("book");$("pgL").classList.remove("o
   stage.classList.remove("open");sheet.classList.remove("on","fold");sheet.style.display="";txt.value="";send.disabled=true;
   setTimeout(function(){$("hint").style.opacity=1;$("read1").style.display="";},900);}
 $("read1").onclick=openBook;$("bclose").onclick=closeBook;
-$("pgR").addEventListener("click",nextPage);$("pgL").addEventListener("click",prevPage);
+$("pgR").addEventListener("click",nextPage);
+$("door").addEventListener("click",function(){if(stage.classList.contains("book")&&bi===0&&!flipping)closeBook();});$("pgL").addEventListener("click",prevPage);
 document.addEventListener("keydown",function(e){if(!stage.classList.contains("book"))return;if(e.key==="ArrowLeft")prevPage();if(e.key==="ArrowRight")nextPage();});
 (function(){var x0=null;stage.addEventListener("touchstart",function(e){if(stage.classList.contains("book"))x0=e.touches[0].clientX;},{passive:true});
   stage.addEventListener("touchend",function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){e.preventDefault();dx<0?nextPage():prevPage();}});})();
