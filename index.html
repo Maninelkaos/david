@@ -75,20 +75,25 @@ textarea{width:100%;min-height:9.5em;margin-top:12px;border:0;outline:0;resize:v
 #demo{margin-top:6px;font-size:13px;color:#a33}
 .link{color:var(--blue);text-decoration:underline;text-underline-offset:3px;font-size:17px;font-style:italic;padding:8px}
 #pending{font-size:15px;color:var(--soft);margin-top:4px}
-/* il libro: una risposta approvata per pagina */
-#book{width:min(30em,100%);margin-top:30px;text-align:center}
-#book h2{font-weight:400;font-size:24px;font-style:italic;margin-bottom:10px}
-.bpage{position:relative;background:#fffdf8;min-height:15em;padding:34px 26px 40px;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 0 0 1px #d8d0bd,6px 6px 0 -1px #fffdf8,6px 6px 0 0 #d8d0bd,0 14px 26px -16px rgba(0,0,0,.35)}
-#btext{font-size:20px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-#bnum{position:absolute;bottom:10px;left:0;right:0;font-size:13px;color:var(--soft)}
-.bpage.in-r{animation:pin-r .45s ease-out}.bpage.in-l{animation:pin-l .45s ease-out}
-@keyframes pin-r{from{opacity:0;transform:translateX(26px) rotate(.6deg)}to{opacity:1;transform:none}}
-@keyframes pin-l{from{opacity:0;transform:translateX(-26px) rotate(-.6deg)}to{opacity:1;transform:none}}
-.bnav{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
-.bnav button{width:48px;height:48px;border-radius:50%;border:1px solid #cfc6b2;font-size:24px;line-height:1;color:var(--ink);background:#fffdf8}
-.bnav button:disabled{opacity:.3}
-#bsample{font-size:13px;color:#a33;margin-top:8px}
+/* il libro dentro la porta: la porta è la copertina, ogni risposta è un foglio che gira sul cardine come lei */
+.pg{position:absolute;left:var(--dw);top:0;width:var(--dw);height:var(--dh);transform-origin:0 50%;z-index:4;display:none;cursor:pointer}
+.stage.book .pg-r{display:block}.pg-l.on,.pg.flip{display:block}
+.pg.turn{transition:transform 1.2s cubic-bezier(.45,0,.55,1)}
+.pg.go{transform:scaleX(-1)}
+.pgf,.pgb{position:absolute;inset:0;background:#fffdf8;box-shadow:inset 0 0 0 2px var(--ink),3px 4px 12px rgba(0,0,0,.18);
+  background-image:repeating-linear-gradient(transparent 0 23px,#ece6d8 23px 24px)}
+.pgb{transform:scaleX(-1);opacity:0}
+.pg.turn .pgf,.pg.turn .pgb{transition:opacity 0s .6s}
+.pg.go .pgf{opacity:0}.pg.go .pgb{opacity:1}
+.pgf{display:flex;align-items:center;justify-content:center;padding:14px 12px 26px;overflow:hidden}
+.pgf p{background:#fffdf8;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;line-height:1.35;max-height:100%;overflow:auto}
+.pn{position:absolute;bottom:7px;left:0;right:0;font-size:12px;color:var(--soft);text-align:center}
+.stage.book .inside{opacity:0!important}
+#bookbar{display:none;margin-top:14px;text-align:center}
+#bookbar.on{display:block}
+#bcount{font-size:14px;color:var(--soft)}
+#bclose{display:block;margin:4px auto 0}
+#bsample{font-size:13px;color:#a33;margin-top:4px}
 footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
 </style>
@@ -105,6 +110,8 @@ footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-al
 <div class="stage" id="stage">
   <div class="inside" aria-hidden="true"><p id="insideq"></p></div>
   <div class="note" id="note"></div>
+  <div class="pg pg-r" id="pgR"><div class="pgf"><p></p><span class="pn"></span></div><div class="pgb"><span class="pn"></span></div></div>
+  <div class="pg pg-l go" id="pgL"><div class="pgf"><p></p><span class="pn"></span></div><div class="pgb"><span class="pn"></span></div></div>
   <div class="door" id="door" role="button" tabindex="0">
     <div class="face front"><img alt="" src="front.png?v=2"></div>
     <div class="face back"><img alt="" src="back.png?v=2"></div>
@@ -127,12 +134,11 @@ footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-al
   <p id="demo" hidden></p>
 </div>
 
-<section id="book" hidden aria-live="polite">
-  <h2 id="btitle"></h2>
-  <div class="bpage" id="bpage"><p id="btext"></p><span id="bnum"></span></div>
-  <div class="bnav"><button id="bprev" aria-label="‹">‹</button><button id="bnext" aria-label="›">›</button></div>
+<div id="bookbar" aria-live="polite">
+  <p id="bcount"></p>
+  <button class="link" id="bclose"></button>
   <p id="bsample" hidden></p>
-</section>
+</div>
 
 <footer id="foot"></footer>
 <iframe name="hiddenpost" id="hiddenpost" title="" style="display:none"></iframe>
@@ -145,17 +151,17 @@ var ENTRY = "";          /* es. entry.123456789 */
 var BOOK_CSV = "";
 
 var T={
- fr:{read:"Lire le livre",btitle:"Le livre",empty:"Le livre se remplit peu à peu. Reviens plus tard.",pending:"Chaque page est lue avant d’entrer dans le livre.",sample:"Exemple : pages provisoires, en attendant les vraies.",samples:["Ici apparaîtra la première page.","Une page pour chaque souvenir.","On tourne les pages avec les flèches, ou du doigt."],sub:"une chose",intro:"David est passé sur un autre plan de l’existence. Éditeur, poète, ouvreur de portes intérieures. Il a fait beaucoup de choses pour beaucoup de gens. Pour toi, sans doute plusieurs : choisis-en une seule. La plus importante, ou celle dont tu te souviens le plus vivement.",
+ fr:{bclose:"Refermer le livre",read:"Lire le livre",btitle:"Le livre",empty:"Le livre se remplit peu à peu. Reviens plus tard.",pending:"Chaque page est lue avant d’entrer dans le livre.",sample:"Exemple : pages provisoires, en attendant les vraies.",samples:["Ici apparaîtra la première page.","Une page pour chaque souvenir.","On tourne les pages avec les flèches, ou du doigt."],sub:"une chose",intro:"David est passé sur un autre plan de l’existence. Éditeur, poète, ouvreur de portes intérieures. Il a fait beaucoup de choses pour beaucoup de gens. Pour toi, sans doute plusieurs : choisis-en une seule. La plus importante, ou celle dont tu te souviens le plus vivement.",
   hint:"Touche la porte",inside:"Une chose qu’il a faite pour toi.",q:"Une chose que David a faite pour toi",
   any:"Dans la langue que tu veux.",ph:"",anon:"Sans nom. Il ne reste que ce que tu écris.",
   send:"Glisser sous la porte",thanks:"C’est passé. Merci.",again:"Encore une chose ?",demo:"Version d’essai : rien n’a été envoyé.",
   foot:"éditeur · poète · ouvreur de portes",err:"Écris d’abord ta chose."},
- en:{read:"Read the book",btitle:"The book",empty:"The book is filling up slowly. Come back later.",pending:"Every page is read before it goes into the book.",sample:"Sample: placeholder pages, until the real ones arrive.",samples:["The first page will appear here.","One page for each memory.","Turn the pages with the arrows, or with your finger."],sub:"one thing",intro:"David has passed on to another plane of existence. Publisher, poet, opener of inner doors. He did many things for many people. For you, probably several: choose just one. The most important, or the one you remember most vividly.",
+ en:{bclose:"Close the book",read:"Read the book",btitle:"The book",empty:"The book is filling up slowly. Come back later.",pending:"Every page is read before it goes into the book.",sample:"Sample: placeholder pages, until the real ones arrive.",samples:["The first page will appear here.","One page for each memory.","Turn the pages with the arrows, or with your finger."],sub:"one thing",intro:"David has passed on to another plane of existence. Publisher, poet, opener of inner doors. He did many things for many people. For you, probably several: choose just one. The most important, or the one you remember most vividly.",
   hint:"Touch the door",inside:"One thing he did for you.",q:"One thing David did for you",
   any:"In whatever language you like.",ph:"",anon:"No name. Only what you write remains.",
   send:"Slip it under the door",thanks:"It’s through. Thank you.",again:"One more thing?",demo:"Test version: nothing was sent.",
   foot:"publisher · poet · opener of doors",err:"Write your thing first."},
- it:{read:"Leggi il libro",btitle:"Il libro",empty:"Il libro si riempie piano piano. Torna più tardi.",pending:"Ogni pagina viene letta prima di entrare nel libro.",sample:"Esempio: pagine provvisorie, in attesa di quelle vere.",samples:["Qui comparirà la prima pagina.","Una pagina per ogni ricordo.","Si sfoglia con le frecce, o con il dito."],sub:"una cosa",intro:"David è passato su un altro piano dell’esistenza. Editore, poeta, apritore di porte interiori. Ha fatto tante cose per tante persone. Per te ne avrà fatte molte: scegline una sola. La più importante, o quella che ricordi più viva.",
+ it:{bclose:"Chiudi il libro",read:"Leggi il libro",btitle:"Il libro",empty:"Il libro si riempie piano piano. Torna più tardi.",pending:"Ogni pagina viene letta prima di entrare nel libro.",sample:"Esempio: pagine provvisorie, in attesa di quelle vere.",samples:["Qui comparirà la prima pagina.","Una pagina per ogni ricordo.","Si sfoglia con le frecce, o con il dito."],sub:"una cosa",intro:"David è passato su un altro piano dell’esistenza. Editore, poeta, apritore di porte interiori. Ha fatto tante cose per tante persone. Per te ne avrà fatte molte: scegline una sola. La più importante, o quella che ricordi più viva.",
   hint:"Tocca la porta",inside:"Una cosa che ha fatto per te.",q:"Una cosa che David ha fatto per te",
   any:"Nella lingua che vuoi.",ph:"",anon:"Senza nome. Resta solo quello che scrivi.",
   send:"Infilala sotto la porta",thanks:"È passata. Grazie.",again:"Un’altra cosa?",demo:"Versione di prova: non è stato inviato niente.",
@@ -169,8 +175,8 @@ function setLang(l){lang=l;var t=T[l];document.documentElement.lang=l;
   $("q").textContent=t.q;$("anylang").textContent=t.any;$("anon").textContent=t.anon;$("send").textContent=t.send;
   $("thanks").textContent=t.thanks;$("again").textContent=t.again;$("demo").textContent=t.demo;$("foot").textContent=t.foot;
   $("door").setAttribute("aria-label",t.hint);
-  $("read1").textContent=t.read;$("pending").textContent=t.pending;$("btitle").textContent=t.btitle;$("bsample").textContent=t.sample;
-  if(typeof renderBook==="function"&&!$("book").hidden)renderBook(0);
+  $("read1").textContent=t.read;$("pending").textContent=t.pending;$("bclose").textContent=t.bclose;$("bsample").textContent=t.sample;
+  if(stage&&stage.classList.contains("book"))showPages();
   document.querySelectorAll(".langs button").forEach(function(b){b.classList.toggle("on",b.dataset.l===l);});}
 document.querySelectorAll(".langs button").forEach(function(b){b.onclick=function(){setLang(b.dataset.l);};});
 setLang(lang);
@@ -198,7 +204,7 @@ sheet.addEventListener("submit",function(e){e.preventDefault();
   setTimeout(function(){stage.classList.remove("open");},500);
   setTimeout(function(){var n=$("note");n.classList.remove("go");void n.offsetWidth;n.classList.add("go");},1900);
   setTimeout(function(){sheet.style.display="none";},1300);
-  setTimeout(function(){$("demo").hidden=sent;$("done").classList.add("on");busy=false;},3500);
+  setTimeout(function(){$("demo").hidden=sent;$("done").classList.add("on");busy=false;$("hint").style.opacity=0;},3500);
 });
 /* ---- il libro ---- */
 var pages=null,pi=0,isSample=false;
@@ -215,23 +221,42 @@ function loadBook(cb){
    .then(function(t){pages=parseCSV(t).slice(1).map(function(r){return (r[0]||"").trim();}).filter(Boolean);cb();})
    .catch(function(){pages=[];cb();});}
 function curPages(){return isSample?T[lang].samples:(pages||[]);}
-function renderBook(dir){var P=curPages(),bp=$("bpage");
+var bi=0,flipping=false;
+function fill(el,txt,n,N){var p=el.querySelector(".pgf p");p.textContent=txt;
+  var L=txt.length;p.style.fontSize=(L<70?18:L<160?15.5:L<320?13.5:L<600?12:11)+"px";
+  el.querySelectorAll(".pn").forEach(function(x){x.textContent=N?(n+1)+" / "+N:"";});}
+function showPages(){var P=curPages(),N=P.length;
   $("bsample").hidden=!isSample;
-  if(!P.length){$("btext").textContent=T[lang].empty;$("bnum").textContent="";$("bprev").disabled=$("bnext").disabled=true;return;}
-  if(pi>=P.length)pi=P.length-1;
-  $("btext").textContent=P[pi];$("bnum").textContent=(pi+1)+" / "+P.length;
-  $("bprev").disabled=pi===0;$("bnext").disabled=pi===P.length-1;
-  bp.classList.remove("in-r","in-l");if(dir){void bp.offsetWidth;bp.classList.add(dir>0?"in-r":"in-l");}}
-function turn(d){var P=curPages();var n=pi+d;if(n<0||n>=P.length)return;pi=n;renderBook(d);}
-function openBook(){var b=$("book");b.hidden=false;$("btext").textContent="…";$("bnum").textContent="";
-  loadBook(function(){pi=0;renderBook(0);});
-  setTimeout(function(){b.scrollIntoView({behavior:"smooth",block:"start"});},60);}
-$("read1").onclick=openBook;
-$("bprev").onclick=function(){turn(-1);};$("bnext").onclick=function(){turn(1);};
-document.addEventListener("keydown",function(e){if($("book").hidden||e.target===txt)return;if(e.key==="ArrowLeft")turn(-1);if(e.key==="ArrowRight")turn(1);});
-(function(){var x0=null;var bp=$("bpage");
-  bp.addEventListener("touchstart",function(e){x0=e.touches[0].clientX;},{passive:true});
-  bp.addEventListener("touchend",function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)turn(dx<0?1:-1);});})();
+  if(!N){fill($("pgR"),T[lang].empty,0,0);$("pgL").classList.remove("on");$("bcount").textContent="";return;}
+  if(bi>=N)bi=N-1;
+  fill($("pgR"),P[bi],bi,N);
+  if(bi>0){fill($("pgL"),P[bi-1],bi-1,N);$("pgL").classList.add("on");}else $("pgL").classList.remove("on");
+  $("bcount").textContent=(bi+1)+" / "+N;}
+function mkFlip(txt,n,N,left){var f=$("pgR").cloneNode(true);f.removeAttribute("id");f.classList.remove("pg-r");f.classList.add("flip");
+  if(left)f.classList.add("go");fill(f,txt,n,N);stage.appendChild(f);void f.offsetWidth;f.classList.add("turn");return f;}
+function nextPage(){var P=curPages(),N=P.length;if(flipping||bi>=N-1)return;flipping=true;
+  var f=mkFlip(P[bi],bi,N,false);bi++;fill($("pgR"),P[bi],bi,N);$("bcount").textContent=(bi+1)+" / "+N;
+  f.style.zIndex=6;requestAnimationFrame(function(){f.classList.add("go");});
+  setTimeout(function(){fill($("pgL"),P[bi-1],bi-1,N);$("pgL").classList.add("on");f.remove();flipping=false;},1250);}
+function prevPage(){var P=curPages(),N=P.length;if(flipping||bi<=0)return;flipping=true;
+  var f=mkFlip(P[bi-1],bi-1,N,true);f.style.zIndex=6;
+  if(bi-1>0)fill($("pgL"),P[bi-2],bi-2,N);else $("pgL").classList.remove("on");
+  requestAnimationFrame(function(){f.classList.remove("go");});
+  setTimeout(function(){bi--;fill($("pgR"),P[bi],bi,N);$("bcount").textContent=(bi+1)+" / "+N;f.remove();flipping=false;},1250);}
+function openBook(){if(busy)return;
+  sheet.classList.remove("on");$("done").classList.remove("on");$("hint").style.opacity=0;$("read1").style.display="none";
+  var wasOpen=stage.classList.contains("open");stage.classList.add("open");
+  fill($("pgR"),"…",0,0);bi=0;
+  loadBook(function(){setTimeout(function(){stage.classList.add("book");showPages();$("bookbar").classList.add("on");},wasOpen?0:900);});
+  setTimeout(function(){stage.scrollIntoView({behavior:"smooth",block:"center"});},60);}
+function closeBook(){stage.classList.remove("book");$("pgL").classList.remove("on");$("bookbar").classList.remove("on");
+  stage.classList.remove("open");sheet.classList.remove("on","fold");sheet.style.display="";txt.value="";send.disabled=true;
+  setTimeout(function(){$("hint").style.opacity=1;$("read1").style.display="";},900);}
+$("read1").onclick=openBook;$("bclose").onclick=closeBook;
+$("pgR").addEventListener("click",nextPage);$("pgL").addEventListener("click",prevPage);
+document.addEventListener("keydown",function(e){if(!stage.classList.contains("book"))return;if(e.key==="ArrowLeft")prevPage();if(e.key==="ArrowRight")nextPage();});
+(function(){var x0=null;stage.addEventListener("touchstart",function(e){if(stage.classList.contains("book"))x0=e.touches[0].clientX;},{passive:true});
+  stage.addEventListener("touchend",function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){e.preventDefault();dx<0?nextPage():prevPage();}});})();
 $("again").onclick=function(){
   $("done").classList.remove("on");$("note").classList.remove("go");
   txt.value="";send.disabled=true;sheet.style.display="";sheet.classList.remove("fold","on");$("hint").style.opacity=1;
