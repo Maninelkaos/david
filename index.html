@@ -216,7 +216,7 @@ function parseCSV(t){var rows=[],row=[],f="",q=false;
     else f+=c;}
   if(f!==""||row.length){row.push(f);rows.push(row);}return rows;}
 function loadBook(cb){
-  if(!BOOK_CSV){isSample=true;pages=null;return cb();}
+  if(!BOOK_CSV){isSample=false;pages=[];return cb();}
   fetch(BOOK_CSV+(BOOK_CSV.indexOf("?")<0?"?":"&")+"t="+Date.now()).then(function(r){return r.text();})
    .then(function(t){pages=parseCSV(t).slice(1).map(function(r){return (r[0]||"").trim();}).filter(Boolean);cb();})
    .catch(function(){pages=[];cb();});}
