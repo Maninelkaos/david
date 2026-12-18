@@ -148,7 +148,7 @@ footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-al
 var FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLSf5YFAYQolw5g40gH667OhxLToz4kXZa7r0VaqKMuofioFXCQ/formResponse";   /* es. https://docs.google.com/forms/d/e/XXXX/formResponse */
 var ENTRY = "entry.1374636770";          /* es. entry.123456789 */
 /* Il libro: il foglio pubblico con le sole risposte approvate, in CSV (prima riga = intestazione). */
-var BOOK_CSV = "";
+var BOOK_CSV = "https://docs.google.com/spreadsheets/d/1VyZUN3ayPnPTQaxFMCKQ6GAfLo72a41OReddjH3vemI/gviz/tq?tqx=out:csv";
 
 var T={
  fr:{bclose:"Refermer le livre",read:"Lire le livre",btitle:"Le livre",empty:"Le livre se remplit peu à peu. Reviens plus tard.",pending:"Chaque page est lue avant d’entrer dans le livre.",sample:"Exemple : pages provisoires, en attendant les vraies.",samples:["Ici apparaîtra la première page.","Une page pour chaque souvenir.","On tourne les pages avec les flèches, ou du doigt."],sub:"une chose",intro:"David est passé sur un autre plan de l’existence. Éditeur, poète, ouvreur de portes intérieures. Il a fait beaucoup de choses pour chacun de nous. Pour toi, sans doute plusieurs : choisis-en une seule. La plus importante, ou celle dont tu te souviens le plus vivement.",
@@ -218,7 +218,7 @@ function parseCSV(t){var rows=[],row=[],f="",q=false;
 function loadBook(cb){
   if(!BOOK_CSV){isSample=false;pages=[];return cb();}
   fetch(BOOK_CSV+(BOOK_CSV.indexOf("?")<0?"?":"&")+"t="+Date.now()).then(function(r){return r.text();})
-   .then(function(t){pages=parseCSV(t).slice(1).map(function(r){return (r[0]||"").trim();}).filter(Boolean);cb();})
+   .then(function(t){pages=parseCSV(t).slice(1).map(function(r){return (r[0]||"").trim();}).filter(function(x){return x&&!/^#(N\/A|REF!|ERROR!|VALUE!|NAME\?|DIV\/0!)$/.test(x);});cb();})
    .catch(function(){pages=[];cb();});}
 function curPages(){return isSample?T[lang].samples:(pages||[]);}
 var bi=0,flipping=false;
