@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>David Giannoni — une chose · one thing · una cosa</title>
+<meta name="claude:search" content="A memorial page in French, English and Italian with a hand-drawn blue and yellow door. Touching the door swings it open like a book, revealing a lined sheet where visitors write one thing someone did for them, anonymously, choosing just one. On sending, the sheet folds and slips under the closed door.">
+<meta name="description" content="Une chose que David a faite pour toi. Anonyme.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/eb-garamond@5.0.21/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/eb-garamond@5.0.21/latin-400-italic.css">
+<style>
+:root{--paper:#f4efe3;--ink:#1d1d1b;--soft:#6d6658;--blue:#1f4e8c;--gold:#e0c14e;
+  --dw:min(43vw,26vh,250px);--dh:calc(var(--dw)*1.9182)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:"EB Garamond",Garamond,"Iowan Old Style",Georgia,serif;font-size:19px;line-height:1.45;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 18px 40px;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.langs{align-self:flex-end;display:flex;gap:4px;font-size:15px;letter-spacing:.08em}
+.langs button{padding:6px 8px;color:var(--soft);border-bottom:1px solid transparent}
+.langs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+header{max-width:30em;text-align:center;margin:6px 0 18px}
+h1{font-weight:400;font-size:30px;letter-spacing:.02em}
+h1 small{display:block;font-size:15px;font-style:italic;color:var(--soft);letter-spacing:0}
+#intro{margin-top:10px;font-size:18px}
+/* la scena: largo due porte, la porta sta sulla metà destra */
+.stage{position:relative;width:calc(var(--dw)*2);height:var(--dh);perspective:1400px;
+  transform:translateX(calc(var(--dw)*-.5));transition:transform 1.5s cubic-bezier(.6,.05,.25,1)}
+.stage.open{transform:none}
+.inside{position:absolute;left:var(--dw);top:0;width:var(--dw);height:var(--dh);background:#fffdf8;
+  box-shadow:inset 0 0 0 2px var(--ink),inset 6px 0 18px rgba(0,0,0,.12);display:flex;flex-direction:column;
+  justify-content:center;align-items:center;text-align:center;padding:14px;font-style:italic;font-size:17px;
+  background-image:repeating-linear-gradient(transparent 0 27px,#e7e1d3 27px 28px)}
+.inside{opacity:0;transition:opacity .5s}
+.stage.open .inside{opacity:1;transition:opacity .4s .25s}
+.inside p{background:#fffdf8;padding:2px 4px}
+.note{position:absolute;left:calc(var(--dw)*1.25);width:calc(var(--dw)*.5);height:calc(var(--dw)*.32);
+  top:calc(var(--dh) + 60px);background:#fff;box-shadow:0 1px 0 var(--ink),0 0 0 1px #c9c1ae;opacity:0;z-index:2;
+  background-image:linear-gradient(transparent 48%,#ddd6c6 48% 52%,transparent 52%)}
+.note.go{animation:slip 1.6s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes slip{0%{opacity:0;transform:translateY(30px)}15%{opacity:1}70%{opacity:1;transform:translateY(-70px)}100%{opacity:1;transform:translateY(-140px)}}
+.door{position:absolute;left:var(--dw);top:0;width:var(--dw);height:var(--dh);transform-origin:0 50%;
+  transform-style:preserve-3d;transition:transform 1.6s cubic-bezier(.55,.05,.25,1);z-index:3;outline:none}
+.stage.open .door{transform:rotateY(-178deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face img{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))}
+.back{transform:rotateY(180deg)}
+.hint{margin-top:16px;font-style:italic;color:var(--soft);font-size:17px;transition:opacity .6s}
+.hint .k{display:inline-block;animation:knock 2.4s infinite}
+@keyframes knock{0%,80%,100%{transform:none}84%{transform:translateX(3px)}88%{transform:translateX(-2px)}92%{transform:translateX(2px)}}
+.stage:not(.open) .door{cursor:pointer}
+.stage:not(.open) .door:hover{transform:rotateY(-6deg)}
+#sheet{width:min(30em,100%);margin-top:22px;background:#fffdf8;padding:18px 18px 16px;
+  box-shadow:0 0 0 1px #d8d0bd,0 10px 24px -12px rgba(0,0,0,.25);
+  opacity:0;transform:translateY(-30px) scaleY(.96);transform-origin:50% 0;pointer-events:none;
+  transition:opacity .7s,transform .9s cubic-bezier(.3,.7,.2,1)}
+#sheet.on{opacity:1;transform:none;pointer-events:auto}
+#sheet.fold{opacity:0;transform:translateY(-60px) scaleY(.05);transition:opacity .9s .3s,transform .9s cubic-bezier(.6,0,.4,1)}
+#q{font-style:italic;font-size:21px;line-height:1.3}
+#anylang{font-size:15px;color:var(--soft);margin-top:2px}
+textarea{width:100%;min-height:9.5em;margin-top:12px;border:0;outline:0;resize:vertical;background:transparent;
+  font:inherit;font-size:20px;line-height:28px;color:var(--ink);
+  background-image:repeating-linear-gradient(transparent 0 27px,#e7e1d3 27px 28px);background-attachment:local}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+#anon{font-size:14px;color:var(--soft);max-width:18em}
+#send{background:var(--blue);color:#fff;padding:10px 18px;font-size:18px;font-style:italic;border-radius:2px}
+#send:disabled{opacity:.35;cursor:default}
+#done{margin-top:22px;text-align:center;opacity:0;transition:opacity 1s;pointer-events:none}
+#done.on{opacity:1;pointer-events:auto}
+#thanks{font-size:24px;font-style:italic}
+#again{margin-top:8px;color:var(--blue);text-decoration:underline;text-underline-offset:3px;font-size:17px}
+#demo{margin-top:6px;font-size:13px;color:#a33}
+footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
+</style>
+</head>
+<body>
+<nav class="langs" aria-label="Langue / Language / Lingua">
+  <button data-l="fr">FR</button><button data-l="en">EN</button><button data-l="it">IT</button>
+</nav>
+<header>
+  <h1>David Giannoni<small id="sub"></small></h1>
+  <p id="intro"></p>
+</header>
+
+<div class="stage" id="stage">
+  <div class="inside" aria-hidden="true"><p id="insideq"></p></div>
+  <div class="note" id="note"></div>
+  <div class="door" id="door" role="button" tabindex="0">
+    <div class="face"><img alt="" src="front.png"></div>
+    <div class="face back"><img alt="" src="back.png"></div>
+  </div>
+</div>
+<p class="hint" id="hint"><span class="k" id="hinttxt"></span></p>
+
+<form id="sheet" autocomplete="off">
+  <label for="txt" id="q"></label>
+  <p id="anylang"></p>
+  <textarea id="txt" maxlength="6000"></textarea>
+  <div class="row"><p id="anon"></p><button type="submit" id="send" disabled></button></div>
+</form>
+
+<div id="done" aria-live="polite">
+  <p id="thanks"></p>
+  <button id="again"></button>
+  <p id="demo" hidden></p>
+</div>
+
+<footer id="foot"></footer>
+<iframe name="hiddenpost" id="hiddenpost" title="" style="display:none"></iframe>
+
+<script>
+/* Dove finiscono le risposte: il modulo Google nascosto (link /formResponse e id del campo). */
+var FORM_ACTION = "";   /* es. https://docs.google.com/forms/d/e/XXXX/formResponse */
+var ENTRY = "";          /* es. entry.123456789 */
+
+var T={
+ fr:{sub:"une chose",intro:"David est passé sur un autre plan de l’existence. Éditeur, poète, ouvreur de portes intérieures. Il a fait beaucoup de choses pour beaucoup de gens. Pour toi, sans doute plusieurs : choisis-en une seule. La plus importante, ou celle dont tu te souviens le plus vivement.",
+  hint:"Touche la porte",inside:"Une chose qu’il a faite pour toi.",q:"Une chose que David a faite pour toi",
+  any:"Dans la langue que tu veux.",ph:"",anon:"Sans nom. Il ne reste que ce que tu écris.",
+  send:"Glisser sous la porte",thanks:"C’est passé. Merci.",again:"Encore une chose ?",demo:"Version d’essai : rien n’a été envoyé.",
+  foot:"éditeur · poète · ouvreur de portes",err:"Écris d’abord ta chose."},
+ en:{sub:"one thing",intro:"David has passed on to another plane of existence. Publisher, poet, opener of inner doors. He did many things for many people. For you, probably several: choose just one. The most important, or the one you remember most vividly.",
+  hint:"Touch the door",inside:"One thing he did for you.",q:"One thing David did for you",
+  any:"In whatever language you like.",ph:"",anon:"No name. Only what you write remains.",
+  send:"Slip it under the door",thanks:"It’s through. Thank you.",again:"One more thing?",demo:"Test version: nothing was sent.",
+  foot:"publisher · poet · opener of doors",err:"Write your thing first."},
+ it:{sub:"una cosa",intro:"David è passato su un altro piano dell’esistenza. Editore, poeta, apritore di porte interiori. Ha fatto tante cose per tante persone. Per te ne avrà fatte molte: scegline una sola. La più importante, o quella che ricordi più viva.",
+  hint:"Tocca la porta",inside:"Una cosa che ha fatto per te.",q:"Una cosa che David ha fatto per te",
+  any:"Nella lingua che vuoi.",ph:"",anon:"Senza nome. Resta solo quello che scrivi.",
+  send:"Infilala sotto la porta",thanks:"È passata. Grazie.",again:"Un’altra cosa?",demo:"Versione di prova: non è stato inviato niente.",
+  foot:"editore · poeta · apritore di porte",err:"Prima scrivi la tua cosa."}
+};
+var $=function(i){return document.getElementById(i);};
+var lang=(function(){var n=(navigator.language||"fr").slice(0,2);return T[n]?n:(n==="es"||n==="pt"?"it":"fr");})();
+try{var u=new URLSearchParams(location.search).get("l");if(T[u])lang=u;}catch(_){}
+function setLang(l){lang=l;var t=T[l];document.documentElement.lang=l;
+  $("sub").textContent=t.sub;$("intro").textContent=t.intro;$("hinttxt").textContent=t.hint;$("insideq").textContent=t.inside;
+  $("q").textContent=t.q;$("anylang").textContent=t.any;$("anon").textContent=t.anon;$("send").textContent=t.send;
+  $("thanks").textContent=t.thanks;$("again").textContent=t.again;$("demo").textContent=t.demo;$("foot").textContent=t.foot;
+  $("door").setAttribute("aria-label",t.hint);
+  document.querySelectorAll(".langs button").forEach(function(b){b.classList.toggle("on",b.dataset.l===l);});}
+document.querySelectorAll(".langs button").forEach(function(b){b.onclick=function(){setLang(b.dataset.l);};});
+setLang(lang);
+
+var stage=$("stage"),sheet=$("sheet"),txt=$("txt"),send=$("send"),busy=false;
+function openDoor(){if(stage.classList.contains("open")||busy)return;
+  stage.classList.add("open");$("hint").style.opacity=0;
+  setTimeout(function(){sheet.classList.add("on");},1100);
+  setTimeout(function(){try{txt.focus({preventScroll:true});}catch(_){}},1900);}
+$("door").addEventListener("click",openDoor);
+$("door").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openDoor();}});
+txt.addEventListener("input",function(){send.disabled=!txt.value.trim();});
+
+function post(text){
+  if(!FORM_ACTION||!ENTRY)return false;
+  var f=document.createElement("form");f.method="POST";f.action=FORM_ACTION;f.target="hiddenpost";f.style.display="none";
+  var i=document.createElement("input");i.type="hidden";i.name=ENTRY;i.value=text;f.appendChild(i);
+  document.body.appendChild(f);f.submit();setTimeout(function(){f.remove();},4000);return true;}
+
+sheet.addEventListener("submit",function(e){e.preventDefault();
+  var v=txt.value.trim();if(!v||busy)return;busy=true;send.disabled=true;
+  var sent=post(v);
+  window.scrollTo({top:Math.max(0,stage.getBoundingClientRect().top+scrollY-120),behavior:"smooth"});
+  sheet.classList.add("fold");
+  setTimeout(function(){stage.classList.remove("open");},500);
+  setTimeout(function(){var n=$("note");n.classList.remove("go");void n.offsetWidth;n.classList.add("go");},1900);
+  setTimeout(function(){sheet.style.display="none";},1300);
+  setTimeout(function(){$("demo").hidden=sent;$("done").classList.add("on");busy=false;},3500);
+});
+$("again").onclick=function(){
+  $("done").classList.remove("on");$("note").classList.remove("go");
+  txt.value="";send.disabled=true;sheet.style.display="";sheet.classList.remove("fold","on");$("hint").style.opacity=1;
+  setTimeout(openDoor,300);};
+</script>
+</body>
+</html>
