@@ -35,7 +35,7 @@ h1 small{display:block;font-size:15px;font-style:italic;color:var(--soft);letter
 .stage.open .inside{opacity:1;transition:opacity .4s .25s}
 .inside p{background:#fffdf8;padding:2px 4px}
 .note{position:absolute;left:calc(var(--dw)*1.25);width:calc(var(--dw)*.5);height:calc(var(--dw)*.32);
-  top:calc(var(--dh) + 60px);background:#fff;box-shadow:0 1px 0 var(--ink),0 0 0 1px #c9c1ae;opacity:0;z-index:2;
+  top:calc(var(--dh) + 60px);pointer-events:none;background:#fff;box-shadow:0 1px 0 var(--ink),0 0 0 1px #c9c1ae;opacity:0;z-index:2;
   background-image:linear-gradient(transparent 48%,#ddd6c6 48% 52%,transparent 52%)}
 .note.go{animation:slip 1.6s cubic-bezier(.5,0,.3,1) forwards}
 @keyframes slip{0%{opacity:0;transform:translateY(30px)}15%{opacity:1}70%{opacity:1;transform:translateY(-70px)}100%{opacity:1;transform:translateY(-140px)}}
@@ -73,6 +73,22 @@ textarea{width:100%;min-height:9.5em;margin-top:12px;border:0;outline:0;resize:v
 #thanks{font-size:24px;font-style:italic}
 #again{margin-top:8px;color:var(--blue);text-decoration:underline;text-underline-offset:3px;font-size:17px}
 #demo{margin-top:6px;font-size:13px;color:#a33}
+.link{color:var(--blue);text-decoration:underline;text-underline-offset:3px;font-size:17px;font-style:italic;padding:8px}
+#pending{font-size:15px;color:var(--soft);margin-top:4px}
+/* il libro: una risposta approvata per pagina */
+#book{width:min(30em,100%);margin-top:30px;text-align:center}
+#book h2{font-weight:400;font-size:24px;font-style:italic;margin-bottom:10px}
+.bpage{position:relative;background:#fffdf8;min-height:15em;padding:34px 26px 40px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 0 1px #d8d0bd,6px 6px 0 -1px #fffdf8,6px 6px 0 0 #d8d0bd,0 14px 26px -16px rgba(0,0,0,.35)}
+#btext{font-size:20px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#bnum{position:absolute;bottom:10px;left:0;right:0;font-size:13px;color:var(--soft)}
+.bpage.in-r{animation:pin-r .45s ease-out}.bpage.in-l{animation:pin-l .45s ease-out}
+@keyframes pin-r{from{opacity:0;transform:translateX(26px) rotate(.6deg)}to{opacity:1;transform:none}}
+@keyframes pin-l{from{opacity:0;transform:translateX(-26px) rotate(-.6deg)}to{opacity:1;transform:none}}
+.bnav{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.bnav button{width:48px;height:48px;border-radius:50%;border:1px solid #cfc6b2;font-size:24px;line-height:1;color:var(--ink);background:#fffdf8}
+.bnav button:disabled{opacity:.3}
+#bsample{font-size:13px;color:#a33;margin-top:8px}
 footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
 </style>
@@ -95,6 +111,7 @@ footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-al
   </div>
 </div>
 <p class="hint" id="hint"><span class="k" id="hinttxt"></span></p>
+<button class="link" id="read1"></button>
 
 <form id="sheet" autocomplete="off">
   <label for="txt" id="q"></label>
@@ -105,9 +122,17 @@ footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-al
 
 <div id="done" aria-live="polite">
   <p id="thanks"></p>
+  <p id="pending"></p>
   <button id="again"></button>
   <p id="demo" hidden></p>
 </div>
+
+<section id="book" hidden aria-live="polite">
+  <h2 id="btitle"></h2>
+  <div class="bpage" id="bpage"><p id="btext"></p><span id="bnum"></span></div>
+  <div class="bnav"><button id="bprev" aria-label="‹">‹</button><button id="bnext" aria-label="›">›</button></div>
+  <p id="bsample" hidden></p>
+</section>
 
 <footer id="foot"></footer>
 <iframe name="hiddenpost" id="hiddenpost" title="" style="display:none"></iframe>
@@ -116,19 +141,21 @@ footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-al
 /* Dove finiscono le risposte: il modulo Google nascosto (link /formResponse e id del campo). */
 var FORM_ACTION = "";   /* es. https://docs.google.com/forms/d/e/XXXX/formResponse */
 var ENTRY = "";          /* es. entry.123456789 */
+/* Il libro: il foglio pubblico con le sole risposte approvate, in CSV (prima riga = intestazione). */
+var BOOK_CSV = "";
 
 var T={
- fr:{sub:"une chose",intro:"David est passé sur un autre plan de l’existence. Éditeur, poète, ouvreur de portes intérieures. Il a fait beaucoup de choses pour beaucoup de gens. Pour toi, sans doute plusieurs : choisis-en une seule. La plus importante, ou celle dont tu te souviens le plus vivement.",
+ fr:{read:"Lire le livre",btitle:"Le livre",empty:"Le livre se remplit peu à peu. Reviens plus tard.",pending:"Chaque page est lue avant d’entrer dans le livre.",sample:"Exemple : pages provisoires, en attendant les vraies.",samples:["Ici apparaîtra la première page.","Une page pour chaque souvenir.","On tourne les pages avec les flèches, ou du doigt."],sub:"une chose",intro:"David est passé sur un autre plan de l’existence. Éditeur, poète, ouvreur de portes intérieures. Il a fait beaucoup de choses pour beaucoup de gens. Pour toi, sans doute plusieurs : choisis-en une seule. La plus importante, ou celle dont tu te souviens le plus vivement.",
   hint:"Touche la porte",inside:"Une chose qu’il a faite pour toi.",q:"Une chose que David a faite pour toi",
   any:"Dans la langue que tu veux.",ph:"",anon:"Sans nom. Il ne reste que ce que tu écris.",
   send:"Glisser sous la porte",thanks:"C’est passé. Merci.",again:"Encore une chose ?",demo:"Version d’essai : rien n’a été envoyé.",
   foot:"éditeur · poète · ouvreur de portes",err:"Écris d’abord ta chose."},
- en:{sub:"one thing",intro:"David has passed on to another plane of existence. Publisher, poet, opener of inner doors. He did many things for many people. For you, probably several: choose just one. The most important, or the one you remember most vividly.",
+ en:{read:"Read the book",btitle:"The book",empty:"The book is filling up slowly. Come back later.",pending:"Every page is read before it goes into the book.",sample:"Sample: placeholder pages, until the real ones arrive.",samples:["The first page will appear here.","One page for each memory.","Turn the pages with the arrows, or with your finger."],sub:"one thing",intro:"David has passed on to another plane of existence. Publisher, poet, opener of inner doors. He did many things for many people. For you, probably several: choose just one. The most important, or the one you remember most vividly.",
   hint:"Touch the door",inside:"One thing he did for you.",q:"One thing David did for you",
   any:"In whatever language you like.",ph:"",anon:"No name. Only what you write remains.",
   send:"Slip it under the door",thanks:"It’s through. Thank you.",again:"One more thing?",demo:"Test version: nothing was sent.",
   foot:"publisher · poet · opener of doors",err:"Write your thing first."},
- it:{sub:"una cosa",intro:"David è passato su un altro piano dell’esistenza. Editore, poeta, apritore di porte interiori. Ha fatto tante cose per tante persone. Per te ne avrà fatte molte: scegline una sola. La più importante, o quella che ricordi più viva.",
+ it:{read:"Leggi il libro",btitle:"Il libro",empty:"Il libro si riempie piano piano. Torna più tardi.",pending:"Ogni pagina viene letta prima di entrare nel libro.",sample:"Esempio: pagine provvisorie, in attesa di quelle vere.",samples:["Qui comparirà la prima pagina.","Una pagina per ogni ricordo.","Si sfoglia con le frecce, o con il dito."],sub:"una cosa",intro:"David è passato su un altro piano dell’esistenza. Editore, poeta, apritore di porte interiori. Ha fatto tante cose per tante persone. Per te ne avrà fatte molte: scegline una sola. La più importante, o quella che ricordi più viva.",
   hint:"Tocca la porta",inside:"Una cosa che ha fatto per te.",q:"Una cosa che David ha fatto per te",
   any:"Nella lingua che vuoi.",ph:"",anon:"Senza nome. Resta solo quello che scrivi.",
   send:"Infilala sotto la porta",thanks:"È passata. Grazie.",again:"Un’altra cosa?",demo:"Versione di prova: non è stato inviato niente.",
@@ -142,6 +169,8 @@ function setLang(l){lang=l;var t=T[l];document.documentElement.lang=l;
   $("q").textContent=t.q;$("anylang").textContent=t.any;$("anon").textContent=t.anon;$("send").textContent=t.send;
   $("thanks").textContent=t.thanks;$("again").textContent=t.again;$("demo").textContent=t.demo;$("foot").textContent=t.foot;
   $("door").setAttribute("aria-label",t.hint);
+  $("read1").textContent=t.read;$("pending").textContent=t.pending;$("btitle").textContent=t.btitle;$("bsample").textContent=t.sample;
+  if(typeof renderBook==="function"&&!$("book").hidden)renderBook(0);
   document.querySelectorAll(".langs button").forEach(function(b){b.classList.toggle("on",b.dataset.l===l);});}
 document.querySelectorAll(".langs button").forEach(function(b){b.onclick=function(){setLang(b.dataset.l);};});
 setLang(lang);
@@ -171,6 +200,38 @@ sheet.addEventListener("submit",function(e){e.preventDefault();
   setTimeout(function(){sheet.style.display="none";},1300);
   setTimeout(function(){$("demo").hidden=sent;$("done").classList.add("on");busy=false;},3500);
 });
+/* ---- il libro ---- */
+var pages=null,pi=0,isSample=false;
+function parseCSV(t){var rows=[],row=[],f="",q=false;
+  for(var i=0;i<t.length;i++){var c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"')q=true;else if(c===","){row.push(f);f="";}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f="";}
+    else f+=c;}
+  if(f!==""||row.length){row.push(f);rows.push(row);}return rows;}
+function loadBook(cb){
+  if(!BOOK_CSV){isSample=true;pages=null;return cb();}
+  fetch(BOOK_CSV+(BOOK_CSV.indexOf("?")<0?"?":"&")+"t="+Date.now()).then(function(r){return r.text();})
+   .then(function(t){pages=parseCSV(t).slice(1).map(function(r){return (r[0]||"").trim();}).filter(Boolean);cb();})
+   .catch(function(){pages=[];cb();});}
+function curPages(){return isSample?T[lang].samples:(pages||[]);}
+function renderBook(dir){var P=curPages(),bp=$("bpage");
+  $("bsample").hidden=!isSample;
+  if(!P.length){$("btext").textContent=T[lang].empty;$("bnum").textContent="";$("bprev").disabled=$("bnext").disabled=true;return;}
+  if(pi>=P.length)pi=P.length-1;
+  $("btext").textContent=P[pi];$("bnum").textContent=(pi+1)+" / "+P.length;
+  $("bprev").disabled=pi===0;$("bnext").disabled=pi===P.length-1;
+  bp.classList.remove("in-r","in-l");if(dir){void bp.offsetWidth;bp.classList.add(dir>0?"in-r":"in-l");}}
+function turn(d){var P=curPages();var n=pi+d;if(n<0||n>=P.length)return;pi=n;renderBook(d);}
+function openBook(){var b=$("book");b.hidden=false;$("btext").textContent="…";$("bnum").textContent="";
+  loadBook(function(){pi=0;renderBook(0);});
+  setTimeout(function(){b.scrollIntoView({behavior:"smooth",block:"start"});},60);}
+$("read1").onclick=openBook;
+$("bprev").onclick=function(){turn(-1);};$("bnext").onclick=function(){turn(1);};
+document.addEventListener("keydown",function(e){if($("book").hidden||e.target===txt)return;if(e.key==="ArrowLeft")turn(-1);if(e.key==="ArrowRight")turn(1);});
+(function(){var x0=null;var bp=$("bpage");
+  bp.addEventListener("touchstart",function(e){x0=e.touches[0].clientX;},{passive:true});
+  bp.addEventListener("touchend",function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)turn(dx<0?1:-1);});})();
 $("again").onclick=function(){
   $("done").classList.remove("on");$("note").classList.remove("go");
   txt.value="";send.disabled=true;sheet.style.display="";sheet.classList.remove("fold","on");$("hint").style.opacity=1;
