@@ -40,19 +40,19 @@ h1 small{display:block;font-size:15px;font-style:italic;color:var(--soft);letter
 .note.go{animation:slip 1.6s cubic-bezier(.5,0,.3,1) forwards}
 @keyframes slip{0%{opacity:0;transform:translateY(30px)}15%{opacity:1}70%{opacity:1;transform:translateY(-70px)}100%{opacity:1;transform:translateY(-140px)}}
 .door{position:absolute;left:var(--dw);top:0;width:var(--dw);height:var(--dh);transform-origin:0 50%;
-  transform-style:preserve-3d;transition:transform 1.6s cubic-bezier(.55,.05,.25,1);z-index:3;outline:none}
-.stage.open .door{transform:rotateY(-178deg)}
+  transition:transform 1.6s cubic-bezier(.45,0,.55,1);z-index:3;outline:none}
+.stage.open .door{transform:scaleX(-1)}
 .face{position:absolute;inset:0}
 .face img{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))}
-.back{transform:rotateY(180deg)}
-/* cambio di faccia a metà giro: regge anche dove il 3D viene appiattito */
+.back{transform:scaleX(-1)}
+/* la porta gira in piano (niente 3D, che alcuni telefoni non disegnano): a metà giro si cambia faccia */
 .face.front{opacity:1;transition:opacity 0s .8s}.face.back{opacity:0;transition:opacity 0s .8s}
 .stage.open .face.front{opacity:0}.stage.open .face.back{opacity:1}
 .hint{margin-top:16px;font-style:italic;color:var(--soft);font-size:17px;transition:opacity .6s}
 .hint .k{display:inline-block;animation:knock 2.4s infinite}
 @keyframes knock{0%,80%,100%{transform:none}84%{transform:translateX(3px)}88%{transform:translateX(-2px)}92%{transform:translateX(2px)}}
 .stage:not(.open) .door{cursor:pointer}
-.stage:not(.open) .door:hover{transform:rotateY(-6deg)}
+.stage:not(.open) .door:hover{transform:scaleX(.96)}
 #sheet{width:min(30em,100%);margin-top:22px;background:#fffdf8;padding:18px 18px 16px;
   box-shadow:0 0 0 1px #d8d0bd,0 10px 24px -12px rgba(0,0,0,.25);
   opacity:0;transform:translateY(-30px) scaleY(.96);transform-origin:50% 0;pointer-events:none;
