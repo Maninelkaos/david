@@ -85,8 +85,8 @@ textarea{width:100%;min-height:9.5em;margin-top:12px;border:0;outline:0;resize:v
 .pgb{transform:scaleX(-1);opacity:0}
 .pg.turn .pgf,.pg.turn .pgb{transition:opacity 0s .6s}
 .pg.go .pgf{opacity:0}.pg.go .pgb{opacity:1}
-.pgf{display:flex;align-items:center;justify-content:center;padding:14px 12px 26px;overflow:hidden}
-.pgf p{background:#fffdf8;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;line-height:1.35;max-height:100%;overflow:auto}
+.pgf,.pgb{display:flex;align-items:center;justify-content:center;padding:14px 12px 26px;overflow:hidden}
+.pgf p,.pgb p{max-height:100%;overflow-y:auto;background:#fffdf8;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;line-height:1.35;max-height:100%;overflow:auto}
 .pn{position:absolute;bottom:7px;left:0;right:0;font-size:12px;color:var(--soft);text-align:center}
 .stage.book .inside{opacity:0!important}
 #bookbar{display:none;margin-top:12px;text-align:center}
@@ -111,8 +111,8 @@ footer{margin-top:auto;padding-top:30px;font-size:13px;color:var(--soft);text-al
 <div class="stage" id="stage">
   <div class="inside" aria-hidden="true"><p id="insideq"></p></div>
   <div class="note" id="note"></div>
-  <div class="pg pg-r" id="pgR"><div class="pgf"><p></p><span class="pn"></span></div><div class="pgb"><span class="pn"></span></div></div>
-  <div class="pg pg-l go" id="pgL"><div class="pgf"><p></p><span class="pn"></span></div><div class="pgb"><span class="pn"></span></div></div>
+  <div class="pg pg-r" id="pgR"><div class="pgf"><p></p><span class="pn"></span></div><div class="pgb"><p></p><span class="pn"></span></div></div>
+  <div class="pg pg-l go" id="pgL"><div class="pgf"><p></p><span class="pn"></span></div><div class="pgb"><p></p><span class="pn"></span></div></div>
   <div class="door" id="door" role="button" tabindex="0">
     <div class="face front"><img alt="" src="front.png?v=2"></div>
     <div class="face back"><img alt="" src="back.png?v=2"></div>
@@ -224,31 +224,39 @@ function loadBook(cb){
    .catch(function(){pages=[];cb();});}
 function curPages(){return isSample?T[lang].samples:(pages||[]);}
 var bi=0,flipping=false;
-function fill(el,txt,n,N){var p=el.querySelector(".pgf p");p.textContent=txt;
-  var L=txt.length;p.style.fontSize=(L<70?18:L<160?15.5:L<320?13.5:L<600?12:11)+"px";
-  el.querySelectorAll(".pn").forEach(function(x){x.textContent=N?(n+1)+" / "+N:"";});}
+/* un messaggio lungo si divide sulla doppia pagina: metà a sinistra, metà a destra */
+function split(t){var L=t.length;if(L<=150)return["",t,sz(t)];var m=Math.floor(L/2),b=-1,d,k,c;
+  for(d=0;d<L/3&&b<0;d++){c=[m+d,m-d];for(k=0;k<2;k++){var x=c[k];if(x>0&&x<L-1&&/[.!?;:…]/.test(t[x-1])&&/\s/.test(t[x])){b=x;break;}}}
+  for(d=0;d<L/2&&b<0;d++){c=[m+d,m-d];for(k=0;k<2;k++){if(/\s/.test(t[c[k]]||"")){b=c[k];break;}}}
+  if(b<0)b=m;var l=t.slice(0,b).trim(),r=t.slice(b).trim();return[l,r,sz(l.length>r.length?l:r)];}
+function sz(t){var L=t.length;return (L<70?18:L<160?15.5:L<320?13.5:L<600?12:11)+"px";}
+function setFace(el,sel,txt,n,N,fs){var p=el.querySelector(sel+" p");p.textContent=txt;var z=parseFloat(fs||sz(txt));p.style.fontSize=z+"px";var box=p.parentNode;
+  while(z>9&&box.clientHeight&&p.scrollHeight>box.clientHeight-46){z-=.5;p.style.fontSize=z+"px";}
+  el.querySelector(sel+" .pn").textContent=(N&&txt)?(n+1)+" / "+N:"";}
+function parts(k){return split(curPages()[k]);}
 function showPages(){var P=curPages(),N=P.length;
   $("bsample").hidden=!isSample;
-  if(!N){fill($("pgR"),T[lang].empty,0,0);$("pgL").classList.remove("on");$("bcount").textContent="";return;}
-  if(bi>=N)bi=N-1;
-  fill($("pgR"),P[bi],bi,N);
-  if(bi>0){fill($("pgL"),P[bi-1],bi-1,N);$("pgL").classList.add("on");}else $("pgL").classList.remove("on");
+  if(!N){setFace($("pgR"),".pgf",T[lang].empty,0,0);$("pgL").classList.remove("on");$("bcount").textContent="";return;}
+  if(bi>=N)bi=N-1;var a=parts(bi);
+  setFace($("pgR"),".pgf",a[1],bi,N,a[2]);setFace($("pgL"),".pgb",a[0],bi,N,a[2]);
+  $("pgL").classList.toggle("on",bi>0||!!a[0]);
   $("bcount").textContent=(bi+1)+" / "+N;}
-function mkFlip(txt,n,N,left){var f=$("pgR").cloneNode(true);f.removeAttribute("id");f.classList.remove("pg-r");f.classList.add("flip");
-  if(left)f.classList.add("go");fill(f,txt,n,N);stage.appendChild(f);void f.offsetWidth;f.classList.add("turn");return f;}
-function nextPage(){var P=curPages(),N=P.length;if(flipping||bi>=N-1)return;flipping=true;
-  var f=mkFlip(P[bi],bi,N,false);bi++;fill($("pgR"),P[bi],bi,N);$("bcount").textContent=(bi+1)+" / "+N;
+function mkFlip(ft,bt,n0,n1,N,left,fs0,fs1){var f=$("pgR").cloneNode(true);f.removeAttribute("id");f.classList.remove("pg-r");f.classList.add("flip");
+  if(left)f.classList.add("go");setFace(f,".pgf",ft,n0,N,fs0);setFace(f,".pgb",bt,n1,N,fs1);stage.appendChild(f);void f.offsetWidth;f.classList.add("turn");return f;}
+function nextPage(){var N=curPages().length;if(flipping||bi>=N-1)return;flipping=true;
+  var a=parts(bi),b=parts(bi+1);var f=mkFlip(a[1],b[0],bi,bi+1,N,false,a[2],b[2]);
+  bi++;setFace($("pgR"),".pgf",b[1],bi,N,b[2]);$("bcount").textContent=(bi+1)+" / "+N;
   f.style.zIndex=6;requestAnimationFrame(function(){f.classList.add("go");});
-  setTimeout(function(){fill($("pgL"),P[bi-1],bi-1,N);$("pgL").classList.add("on");f.remove();flipping=false;},1250);}
-function prevPage(){var P=curPages(),N=P.length;if(flipping||bi<=0)return;flipping=true;
-  var f=mkFlip(P[bi-1],bi-1,N,true);f.style.zIndex=6;
-  if(bi-1>0)fill($("pgL"),P[bi-2],bi-2,N);else $("pgL").classList.remove("on");
+  setTimeout(function(){setFace($("pgL"),".pgb",b[0],bi,N,b[2]);$("pgL").classList.add("on");f.remove();flipping=false;},1250);}
+function prevPage(){var N=curPages().length;if(flipping||bi<=0)return;flipping=true;
+  var a=parts(bi),c=parts(bi-1);var f=mkFlip(c[1],a[0],bi-1,bi,N,true,c[2],a[2]);f.style.zIndex=6;
+  setFace($("pgL"),".pgb",c[0],bi-1,N,c[2]);$("pgL").classList.toggle("on",bi-1>0||!!c[0]);
   requestAnimationFrame(function(){f.classList.remove("go");});
-  setTimeout(function(){bi--;fill($("pgR"),P[bi],bi,N);$("bcount").textContent=(bi+1)+" / "+N;f.remove();flipping=false;},1250);}
+  setTimeout(function(){bi--;setFace($("pgR"),".pgf",c[1],bi,N,c[2]);$("bcount").textContent=(bi+1)+" / "+N;f.remove();flipping=false;},1250);}
 function openBook(){if(busy)return;
   sheet.classList.remove("on");$("done").classList.remove("on");$("hint").style.opacity=0;$("read1").style.display="none";
   var wasOpen=stage.classList.contains("open");stage.classList.add("open");
-  fill($("pgR"),"…",0,0);bi=0;
+  setFace($("pgR"),".pgf","…",0,0);bi=0;
   loadBook(function(){setTimeout(function(){stage.classList.add("book");showPages();$("bookbar").classList.add("on");},wasOpen?0:900);});
   setTimeout(function(){stage.scrollIntoView({behavior:"smooth",block:"center"});},60);}
 function closeBook(){stage.classList.remove("book");$("pgL").classList.remove("on");$("bookbar").classList.remove("on");
@@ -256,7 +264,7 @@ function closeBook(){stage.classList.remove("book");$("pgL").classList.remove("o
   setTimeout(function(){$("hint").style.opacity=1;$("read1").style.display="";},900);}
 $("read1").onclick=openBook;$("bclose").onclick=closeBook;
 $("pgR").addEventListener("click",nextPage);
-$("door").addEventListener("click",function(){if(stage.classList.contains("book")&&bi===0&&!flipping)closeBook();});$("pgL").addEventListener("click",prevPage);
+$("door").addEventListener("click",function(){if(stage.classList.contains("book")&&bi===0&&!flipping)closeBook();});$("pgL").addEventListener("click",function(){if(bi===0&&!flipping)closeBook();else prevPage();});
 document.addEventListener("keydown",function(e){if(!stage.classList.contains("book"))return;if(e.key==="ArrowLeft")prevPage();if(e.key==="ArrowRight")nextPage();});
 (function(){var x0=null;stage.addEventListener("touchstart",function(e){if(stage.classList.contains("book"))x0=e.touches[0].clientX;},{passive:true});
   stage.addEventListener("touchend",function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){e.preventDefault();dx<0?nextPage():prevPage();}});})();
